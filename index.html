@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Kapsamlı Akıllı Hastane Randevu Sistemi</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; background-color: #f0f4f8; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-top: 0; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; font-weight: bold; color: #495057; }
+        input, select, textarea, button { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 6px; font-size: 15px; }
+        textarea { resize: vertical; height: 80px; }
+        button { background-color: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        button:hover { background-color: #0056b3; }
+        .btn-success { background-color: #28a745; }
+        .btn-success:hover { background-color: #218838; }
+        .btn-secondary { background-color: #6c757d; margin-top: 10px; }
+        .step { display: none; }
+        .step.active { display: block; }
+        .alert { padding: 12px; margin-bottom: 20px; border-radius: 6px; display: none; font-weight: 500; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .soru-kutu { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #007bff; }
+        .soru-kutu label { font-weight: normal; color: #333; margin-bottom: 8px; display: block; }
+        .secenekler { display: flex; gap: 20px; align-items: center; }
+        .secenekler label { font-weight: normal; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 0; }
+        .secenekler input[type="radio"] { width: auto; padding: 0; margin: 0; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #dee2e6; padding: 12px; text-align: left; }
+        th { background-color: #e0e0e0; color: #333; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="alertMsg" class="alert alert-danger"></div>
+
+    <!-- 1. ADIM: KİMLİK VE AD SOYAD -->
+    <div id="adim1" class="step active">
+        <h2>1. Adım: Hasta Kimlik Bilgileri</h2>
+        <div class="form-group">
+            <label>T.C. Kimlik No:</label>
+            <input type="text" id="tcNo" maxlength="11" placeholder="11 haneli T.C. giriniz (Örn: 12345678901)">
+        </div>
+        <div class="form-group">
+            <label>Ad Soyad:</label>
+            <input type="text" id="adSoyad" placeholder="Adınız ve Soyadınız">
+        </div>
+        <button type="button" onclick="ikinciAdimaGec()">Devam Et (Randevu Seçimi) >></button>
+    </div>
+
+    <!-- 2. ADIM: POLİKLİNİK, DOKTOR VE SAAT SEÇİMİ -->
+    <div id="adim2" class="step">
+        <h2>2. Adım: Poliklinik, Doktor ve Saat Seçimi</h2>
+        <p id="karsilamaMesaji" style="font-weight: bold; color: #007bff; margin-bottom: 20px;"></p>
+        
+        <div class="form-group">
+            <label>Poliklinik / Bölüm:</label>
+            <select id="poliklinik" onchange="doktorlariGuncelle()">
+                <option value="">-- Bölüm Seçiniz --</option>
+                <option value="Dahiliye (İç Hastalıkları)">Dahiliye (İç Hastalıkları)</option>
+                <option value="Göz Hastalıkları">Göz Hastalıkları</option>
+                <option value="Kulak Burun Boğaz (KBB)">Kulak Burun Boğaz (KBB)</option>
+                <option value="Kardiyoloji">Kardiyoloji</option>
+                <option value="Ortopedi ve Travmatoloji">Ortopedi ve Travmatoloji</option>
+                <option value="Nöroloji">Nöroloji</option>
+                <option value="Çocuk Sağlığı ve Hastalıkları">Çocuk Sağlığı ve Hastalıkları</option>
+                <option value="Cildiye (Dermatoloji)">Cildiye (Dermatoloji)</option>
+                <option value="Genel Cerrahi">Genel Cerrahi</option>
+                <option value="Kadın Hastalıkları ve Doğum">Kadın Hastalıkları ve Doğum</option>
+                <option value="Üroloji">Üroloji</option>
+                <option value="Fizik Tedavi ve Rehabilitasyon">Fizik Tedavi ve Rehabilitasyon</option>
+                <option value="Psikiyatri">Psikiyatri</option>
+                <option value="Göğüs Hastalıkları">Göğüs Hastalıkları</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Doktor Seçimi:</label>
+            <select id="doktor">
+                <option value="">-- Önce Bölüm Seçiniz --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Randevu Saati:</label>
+            <select id="saat">
+                <option value="09:00">09:00</option>
+                <option value="09:30">09:30</option>
+                <option value="10:00">10:00</option>
+                <option value="10:30">10:30</option>
+                <option value="11:00">11:00</option>
+                <option value="13:30">13:30</option>
+                <option value="14:00">14:00</option>
+                <option value="14:30">14:30</option>
+                <option value="15:00">15:00</option>
+                <option value="15:30">15:30</option>
+            </select>
+        </div>
+
+        <button type="button" onclick="sorularaGec()">Devam Et (Ön Anket Soruları) >></button>
+        <button type="button" class="btn-secondary" onclick="geriDon1()"><< Geri Dön</button>
+    </div>
+
+    <!-- 3. ADIM: POLİKLİNİK ÖN ANKET SORULARI -->
+    <div id="adim3" class="step">
+        <h2>3. Adım: Poliklinik Ön Anket Soruları</h2>
+        <p style="color: #666; margin-bottom: 20px;">Lütfen şikayetlerinizle ilgili aşağıdaki soruları yanıtlayınız:</p>
+        
+        <div id="soruListesiContainer"></div>
+
+        <div class="form-group" style="margin-top: 20px;">
+            <label>Doktora iletmek istediğiniz ek bir notunuz veya şikayetiniz var mı?</label>
+            <textarea id="ekNot" placeholder="Buraya eklemek istediklerinizi yazabilirsiniz..."></textarea>
+        </div>
+
+        <button type="button" class="btn-success" onclick="randevuyuTamamla()">Randevuyu Onayla ve Bitir</button>
+        <button type="button" class="btn-secondary" onclick="geriDon2()"><< Geri Dön</button>
+    </div>
+
+    <!-- YÖNETİM PANELİ / LİSTE -->
+    <h2 style="margin-top: 50px;">📋 Hastane Randevu Kayıtları</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>T.C. No</th>
+                <th>Hasta Adı</th>
+                <th>Poliklinik / Doktor</th>
+                <th>Saat</th>
+                <th>Anket ve Ek Notlar</th>
+                <th>Durum</th>
+            </tr>
+        </thead>
+        <tbody id="randevuTablosu">
+        </tbody>
+    </table>
+</div>
+
+<script>
+    var globalTc = "";
+    var globalAd = "";
+
+    var doktorListesi = {
+        "Dahiliye (İç Hastalıkları)": ["Prof. Dr. Ahmet Yılmaz", "Uzm. Dr. Ali Öztürk", "Dr. Ayşe Kaya", "Uzm. Dr. Murat Can"],
+        "Göz Hastalıkları": ["Prof. Dr. Mehmet Demir", "Op. Dr. Zeynep Çelik", "Op. Dr. Selim Akar", "Uzm. Dr. Burcu Kara"],
+        "Kulak Burun Boğaz (KBB)": ["Op. Dr. Caner Erkin", "Dr. Elif Şahin", "Prof. Dr. Hakan Korkmaz", "Uzm. Dr. Deniz Ak"],
+        "Kardiyoloji": ["Prof. Dr. Burak Yılmaz", "Dr. Seda Arslan", "Uzm. Dr. Cengizhan Koç", "Prof. Dr. Selçuk Yöntem"],
+        "Ortopedi ve Travmatoloji": ["Op. Dr. Kerem Tunç", "Ass. Dr. Deniz Aksoy", "Prof. Dr. Orhan Gencebay", "Op. Dr. Volkan Konak"],
+        "Nöroloji": ["Uzm. Dr. Berna Laçin", "Prof. Dr. Tamer Karadağ", "Dr. Kenan İmirzalıoğlu", "Uzm. Dr. Türkan Şoray"],
+        "Çocuk Sağlığı ve Hastalıkları": ["Uzm. Dr. Melek Aksoy", "Dr. Sinan Özen", "Dr. Pınar Deniz", "Uzm. Dr. Halit Ergenç"],
+        "Cildiye (Dermatoloji)": ["Uzm. Dr. Cemal Hünal", "Dr. Merve Boluğur", "Prof. Dr. Kıvanç Tatlıtuğ", "Dr. Serenay Sarıkaya"],
+        "Genel Cerrahi": ["Op. Dr. Tarık Akan", "Prof. Dr. Halit Akçatepe", "Dr. Kemal Sunal", "Op. Dr. Şener Şen"],
+        "Kadın Hastalıkları ve Doğum": ["Op. Dr. Türkan Şoray", "Dr. Filiz Akın", "Prof. Dr. Hülya Koçyiğit", "Op. Dr. Fatma Girik"],
+        "Üroloji": ["Op. Dr. Cüneyt Arkın", "Dr. Kemal Sunal", "Prof. Dr. Kadir İnanır", "Uzm. Dr. İlyas Salman"],
+        "Fizik Tedavi ve Rehabilitasyon": ["Uzm. Dr. Şener Şen", "Dr. İlyas Salman", "Prof. Dr. Münir Özkul", "Uzm. Dr. Adile Naşit"],
+        "Psikiyatri": ["Uzm. Dr. Adnan Menderes", "Prof. Dr. Haluk Tatar", "Dr. Cem Yılmaz", "Uzm. Dr. Ata Demirer"],
+        "Göğüs Hastalıkları": ["Uzm. Dr. Ahmet Uğur", "Dr. Behzat Ç.", "Prof. Dr. Nejat İşler", "Uzm. Dr. Haluk Bilginer"]
+    };
+
+    var poliklinikSorulari = {
+        "Dahiliye (İç Hastalıkları)": [
+            "Son zamanlarda sebebi bilinmeyen kilo kaybı veya aşırı halsizlik yaşadınız mı?",
+            "Kronik bir şeker, tansiyon veya böbrek rahatsızlığınız var mı?",
+            "Sürekli mide bulantısı, yanma veya karın ağrısı şikayetiniz var mı?",
+            "Sabit eklem ağrıları veya vücutta yaygın ödem/şişlik hissediyor musunuz?",
+            "Son bir ay içinde geçmeyen ateş veya gece terlemesi şikayetiniz oldu mu?"
+        ],
+        "Göz Hastalıkları": [
+            "Daha önce gözlük veya lens kullandınız mı?",
+            "Uzağı görmekte veya yakını okumakta güçlük çeker misiniz?",
+            "Şiddetli baş ağrısı veya göz çevresinde baskı hissi oluyor mu?",
+            "Işıktan rahatsız olma (fotofobi) veya bulanık görme var mı?",
+            "Gözlerinizde ani çapaklanma, kızarıklık veya batma şikayeti var mı?"
+        ],
+        "Kulak Burun Boğaz (KBB)": [
+            "Kulaklarınızda çınlama, akıntı veya işitme kaybı var mı?",
+            "Sık sık boğaz ağrısı, yutkunma zorluğu veya ses kısıklığı yaşıyor musunuz?",
+            "Kronik burun tıkanıklığı veya alerjik hapşırmalarınız oluyor mu?",
+            "Sık baş dönmesi veya denge kaybı (vertigo) atağı geçiriyor musunuz?",
+            "Boyun bölgesinde ele gelen şişlik veya lenf bezi büyümesi var mı?"
+        ],
+        "Kardiyoloji": [
+            "Merdiven çıkarken veya hareket halindeyken göğüs ağrısı ya da nefes darlığı oluyor mu?",
+            "Kalbinizde ani çarpıntı, düzensiz ritim veya bayılma hissi yaşadınız mı?",
+            "Ailenizde erken yaşta kalp rahatsızlığı geçiren biri var mı?",
+            "Geceleri nefes darlığı ile uyanma veya yastıksız yatamama durumu var mı?",
+            "Ayak bileklerinizde akşamları oluşan şişlikler (ödem) fark ediyor musunuz?"
+        ],
+        "Ortopedi ve Travmatoloji": [
+            "Eklem yerlerinizde (diz, kalça, omuz) şişlik veya hareket kısıtlılığı var mı?",
+            "Geçmişte bu bölgede kırık, çıkık veya ameliyat öykünüz var mı?",
+            "Yürürken veya merdiven inerken batma/ağrı hissediyor musunuz?",
+            "Vücudunuzun herhangi bir kemik veya kas bölgesinde şekil bozukluğu var mı?",
+            "Ani hareketlerde kas yırtılması veya şiddetli kramp şikayeti yaşıyor musunuz?"
+        ],
+        "Nöroloji": [
+            "Sık sık tekrarlayan migren veya şiddetli baş ağrılarınız oluyor mu?",
+            "Vücudunuzun herhangi bir yerinde uyuşma, karıncalanma veya güç kaybı var mı?",
+            "Günlük yaşamınızı etkileyen unutkanlık veya odaklanma sorunu yaşıyor musunuz?",
+            "Yürürken dengeyi sağlamakta zorlanma veya istem dışı titreme var mı?",
+            "Uyku esnasında ani kasılmalar veya bayılma nöbeti geçirdiniz mi?"
+        ],
+        "Çocuk Sağlığı ve Hastalıkları": [
+            "Çocuğunuzun son 24 saat içinde ateşi yükseldi mi?",
+            "İştahsızlık, halsizlik veya sürekli kusma şikayeti mevcut mu?",
+            "Aşı takvimi yaş grubuna uygun olarak eksiksiz yapıldı mı?",
+            "Solunumunda hırıltı, öksürük veya nefes darlığı gözlediniz mi?",
+            "Vücudunda döküntü, kızarıklık veya ani lezyonlar çıktı mı?"
+        ],
+        "Cildiye (Dermatoloji)": [
+            "Vücudunuzda kaşıntılı, pullanan veya geçmeyen kızarıklıklar var mı?",
+            "Son dönemde benlerinizde şekil, renk veya büyüklük değişimi fark ettiniz mi?",
+            "Geçmeyen sivilce, inatçı leke veya iyileşmeyen yara şikayetiniz bulunuyor mu?",
+            "Saç derinizde aşırı kepeklenme, kabuklanma veya yoğun saç dökülmesi var mı?",
+            "Tırnaklarınızda şekil bozukluğu, renk değişimi veya kırılma oluyor mu?"
+        ],
+        "Genel Cerrahi": [
+            "Vücudunuzda ele gelen şişlik, beze veya fıtık şüphesi var mı?",
+            "Geçmeyen karın ağrısı veya sindirim sistemi düzensizliği yaşıyor musunuz?",
+            "Makatta kanama, ağrı veya şişlik (hemoroid şüphesi) var mı?",
+            "Daha önce geçirilmiş karın veya mide ameliyatı öykünüz bulunuyor mu?",
+            "Vücudunuzdaki yaraların iyileşmesinde gecikme fark ettiniz mi?"
+        ],
+        "Kadın Hastalıkları ve Doğum": [
+            "Düzenli adet döngünüzde aksama, aşırı kanama veya şiddetli ağrı var mı?",
+            "Gebelik şüphesi veya rutin gebelik takibi durumu söz konusu mu?",
+            "Kasık bölgesinde kronik ağrı veya pelvik bölgede baskı hissediyor musunuz?",
+            "İdrar kaçırma veya vajinal bölgede farklı bir akıntı/enfeksiyon şikayetiniz var mı?",
+            "Daha önce rutin smear veya jinekolojik kontrol yaptırdınız mı?"
+        ],
+        "Üroloji": [
+            "İdrar yaparken yanma, ağrı veya kesik kesik gelme şikayeti var mı?",
+            "Böbreklerinizde veya idrar yollarınızda taş düşürme öykünüz var mı?",
+            "Geceleri tuvalete kalkma sıklığınızda ani bir artış oldu mu?",
+            "İdrarda kan görülmesi veya renk koyulaşması durumu yaşandı mı?",
+            "Kasık veya bel bölgesinde böbrek kaynaklı şiddetli ağrı oluyor mu?"
+        ],
+        "Fizik Tedavi ve Rehabilitasyon": [
+            "Boyun, sırt veya bel bölgelerinde kronik ağrı ve tutulma var mı?",
+            "Fiziksel hareket kısıtlılığı günlük işlerinizi yapmanızı engelliyor mu?",
+            "Daha önce boyun veya bel fıtığı teşhisi konuldu mu?",
+            "Eklem kireçlenmesi veya kas romatizması şikayetiniz var mı?",
+            "Geçirdiğiniz bir kaza veya sakatlık sonrasına bağlı ağrınız sürüyor mu?"
+        ],
+        "Psikiyatri": [
+            "Son zamanlarda aşırı stres, kaygı, panik veya depresif ruh hali hissediyor musunuz?",
+            "Uyku düzeninizde ciddi bozulmalar, kabuslar veya uykusuzluk yaşıyor musunuz?",
+            "Günlük sosyal aktivitelerden kopma veya insanlardan uzaklaşma isteği var mı?",
+            "Geleceğe yönelik yoğun umutsuzluk veya tükenmişlik hissi taşıyor musunuz?",
+            "İntihar düşünceleri veya kendine zarar verme dürtüsü akla geliyor mu?"
+        ],
+        "Göğüs Hastalıkları": [
+            "2 haftadan uzun süredir devam eden kuru veya balgamlı öksürüğünüz var mı?",
+            "Nefes darlığı, hırıltılı solunum veya göğüste sıkışma hissi oluyor mu?",
+            "Balgamda kan görülmesi veya pas rengi akıntı durumu oldu mu?",
+            "Astım, KOAH veya kronik bronşit gibi bilinen bir rahatsızlığınız var mı?",
+            "Sigara kullanıyor musunuz ve son dönemde öksürük şiddetlendi mi?"
+        ]
+    };
+
+    function ikinciAdimaGec() {
+        var tc = document.getElementById('tcNo').value.trim();
+        var ad = document.getElementById('adSoyad').value.trim();
+        var alertBox = document.getElementById('alertMsg');
+
+        if (tc === "" || ad === "") {
+            alertBox.innerText = '❌ Lütfen T.C. Kimlik numaranızı ve Ad Soyad bilgilerinizi giriniz!';
+            alertBox.style.display = 'block';
+            return;
+        }
+
+        if (tc.length !== 11) {
+            alertBox.innerText = '❌ T.C. Kimlik numarası 11 haneli olmalıdır!';
+            alertBox.style.display = 'block';
+            return;
+        }
+
+        globalTc = tc;
+        globalAd = ad;
+        alertBox.style.display = 'none';
+
+        document.getElementById('adim1').style.display = 'none';
+        document.getElementById('adim2').style.display = 'block';
+        document.getElementById('karsilamaMesaji').innerText = 'Sayın ' + ad + ', randevu detaylarını seçiniz:';
+    }
+
+    function geriDon1() {
+        document.getElementById('adim2').style.display = 'none';
+        document.getElementById('adim1').style.display = 'block';
+    }
+
+    function geriDon2() {
+        document.getElementById('adim3').style.display = 'none';
+        document.getElementById('adim2').style.display = 'block';
+    }
+
+    function doktorlariGuncelle() {
+        var poliklinik = document.getElementById('poliklinik').value;
+        var doktorSelect = document.getElementById('doktor');
+        doktorSelect.innerHTML = '<option value="">-- Doktor Seçiniz --</option>';
+
+        if (poliklinik && doktorListesi[poliklinik]) {
+            doktorListesi[poliklinik].forEach(function(doktor) {
+                doktorSelect.innerHTML += '<option value="' + doktor + '">' + doktor + '</option>';
+            });
+        }
+    }
+
+    function sorularaGec() {
+        var poliklinik = document.getElementById('poliklinik').value;
+        var doktor = document.getElementById('doktor').value;
+        var alertBox = document.getElementById('alertMsg');
+
+        if (!poliklinik || !doktor) {
+            alertBox.innerText = '❌ Lütfen poliklinik ve doktor seçimi yapınız!';
+            alertBox.style.display = 'block';
+            return;
+        }
+
+        alertBox.style.display = 'none';
+
+        var soruContainer = document.getElementById('soruListesiContainer');
+        soruContainer.innerHTML = '';
+
+        var sorular = poliklinikSorulari[poliklinik] || [];
+
+        sorular.forEach(function(soruMetni, index) {
+            soruContainer.innerHTML += 
+                '<div class="soru-kutu">' +
+                    '<label><b>Soru ' + (index + 1) + ':</b> ' + soruMetni + '</label>' +
+                    '<div class="secenekler">' +
+                        '<label><input type="radio" name="soru_' + index + '" value="Evet"> Evet</label>' +
+                        '<label><input type="radio" name="soru_' + index + '" value="Hayır"> Hayır</label>' +
+                    '</div>' +
+                '</div>';
+        });
+
+        document.getElementById('adim2').style.display = 'none';
+        document.getElementById('adim3').style.display = 'block';
+    }
+
+    var randevular = [];
+
+    function randevuyuTamamla() {
+        var poliklinik = document.getElementById('poliklinik').value;
+        var doktor = document.getElementById('doktor').value;
+        var saat = document.getElementById('saat').value;
+        var ekNot = document.getElementById('ekNot').value;
+        var alertBox = document.getElementById('alertMsg');
+
+        var cakisimVar = randevular.some(function(r) { return r.doktor === doktor && r.saat === saat; });
+        if (cakisimVar) {
+            alertBox.innerText = '❌ ÇAKIŞMA UYARISI: ' + doktor + ' için ' + saat + ' saati doludur! Başka bir saat seçiniz.';
+            alertBox.style.display = 'block';
+            geriDon2();
+            return;
+        }
+
+        var anketOzet = "";
+        var sorular = poliklinikSorulari[poliklinik] || [];
+        sorular.forEach(function(_, index) {
+            var secilen = document.querySelector('input[name="soru_' + index + '"]:checked');
+            var cevap = secilen ? secilen.value : "Cevaplanmadı";
+            anketOzet += '[S' + (index+1) + ': ' + cevap + '] ';
+        });
+
+        alertBox.style.display = 'none';
+        randevular.push({ 
+            tc: globalTc, 
+            ad: globalAd, 
+            poliklinik: poliklinik, 
+            doktor: doktor, 
+            saat: saat, 
+            detay: anketOzet, 
+            not: ekNot 
+        });
+        
+        listeyiGuncelle();
+
+        alert('✅ Randevunuz Başarıyla Oluşturuldu!\nDoktora iletilecek ön anket bilgileriniz kaydedilmiştir.');
+        
+        document.getElementById('tcNo').value = '';
+        document.getElementById('adSoyad').value = '';
+        document.getElementById('poliklinik').value = '';
+        document.getElementById('doktor').innerHTML = '<option value="">-- Önce Bölüm Seçiniz --</option>';
+        document.getElementById('ekNot').value = '';
+        
+        document.getElementById('adim3').style.display = 'none';
+        document.getElementById('adim1').style.display = 'block';
+    }
+
+    function listeyiGuncelle() {
+        var tablo = document.getElementById('randevuTablosu');
+        tablo.innerHTML = '';
+        
+        randevular.forEach(function(r) {
+            tablo.innerHTML += '<tr>' +
+                '<td>' + r.tc + '</td>' +
+                '<td>' + r.ad + '</td>' +
+                '<td><b>' + r.poliklinik + '</b><br><small>' + r.doktor + '</small></td>' +
+                '<td>' + r.saat + '</td>' +
+                '<td><small><b>Anket:</b> ' + r.detay + '</small><br><small><b>Ek Not:</b> ' + (r.not ? r.not : '-') + '</small></td>' +
+                '<td><b style="color:green;">Onaylandı</b></td>' +
+            '</tr>';
+        });
+    }
+</script>
+
+</body>
+</html>
